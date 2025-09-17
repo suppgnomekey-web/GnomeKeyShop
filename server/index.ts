@@ -3,6 +3,9 @@ import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 
 const app = express();
+// Raw body parser for Stripe webhook - must come before routes
+app.use('/api/webhook/stripe', express.raw({ type: 'application/json' }));
+// JSON parser for all other routes
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 

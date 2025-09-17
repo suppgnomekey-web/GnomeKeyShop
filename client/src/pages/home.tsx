@@ -55,7 +55,7 @@ export default function Home() {
     <div className="gradient-bg min-h-screen">
       <Navbar 
         onCartToggle={() => setIsCartOpen(!isCartOpen)}
-        onSearch={(search) => setFilters(prev => ({ ...prev, search }))}
+        onSearch={(search: string) => setFilters(prev => ({ ...prev, search }))}
       />
       
       {/* Hero Section */}
