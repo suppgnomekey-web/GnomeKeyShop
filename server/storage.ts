@@ -255,7 +255,18 @@ export class MemStorage implements IStorage {
 
   async createProduct(insertProduct: InsertProduct): Promise<Product> {
     const id = randomUUID();
-    const product: Product = { ...insertProduct, id };
+    const product: Product = { 
+      ...insertProduct, 
+      id,
+      originalPrice: insertProduct.originalPrice || null,
+      rating: insertProduct.rating || null,
+      reviewCount: insertProduct.reviewCount || 0,
+      inStock: insertProduct.inStock ?? true,
+      gameKey: insertProduct.gameKey || null,
+      requirements: insertProduct.requirements || null,
+      features: insertProduct.features || null,
+      genre: insertProduct.genre || null
+    };
     this.products.set(id, product);
     return product;
   }
@@ -266,6 +277,9 @@ export class MemStorage implements IStorage {
     const order: Order = { 
       ...insertOrder, 
       id, 
+      status: insertOrder.status || "pending",
+      userId: insertOrder.userId || null,
+      paymentIntentId: insertOrder.paymentIntentId || null,
       createdAt: new Date() 
     };
     this.orders.set(id, order);
@@ -292,7 +306,14 @@ export class MemStorage implements IStorage {
   // Order Items
   async createOrderItem(insertOrderItem: InsertOrderItem): Promise<OrderItem> {
     const id = randomUUID();
-    const orderItem: OrderItem = { ...insertOrderItem, id };
+    const orderItem: OrderItem = { 
+      ...insertOrderItem, 
+      id,
+      gameKey: insertOrderItem.gameKey || null,
+      productId: insertOrderItem.productId || null,
+      quantity: insertOrderItem.quantity || 1,
+      orderId: insertOrderItem.orderId || null
+    };
     this.orderItems.set(id, orderItem);
     return orderItem;
   }
@@ -315,7 +336,9 @@ export class MemStorage implements IStorage {
     const id = randomUUID();
     const cartItem: CartItem = { 
       ...insertCartItem, 
-      id, 
+      id,
+      productId: insertCartItem.productId || null,
+      quantity: insertCartItem.quantity || 1,
       createdAt: new Date() 
     };
     
@@ -325,7 +348,7 @@ export class MemStorage implements IStorage {
     );
     
     if (existingItem) {
-      existingItem.quantity += insertCartItem.quantity;
+      existingItem.quantity += (insertCartItem.quantity || 1);
       this.cartItems.set(existingItem.id, existingItem);
       return existingItem;
     }
