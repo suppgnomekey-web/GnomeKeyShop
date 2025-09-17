@@ -1,0 +1,12 @@
+export function getSessionId(): string {
+  let sessionId = localStorage.getItem('cart_session_id');
+  if (!sessionId) {
+    sessionId = 'session_' + Math.random().toString(36).substr(2, 9);
+    localStorage.setItem('cart_session_id', sessionId);
+  }
+  return sessionId;
+}
+
+export function clearSession(): void {
+  localStorage.removeItem('cart_session_id');
+}
