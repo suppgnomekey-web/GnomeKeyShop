@@ -1,4 +1,5 @@
 import type { Express } from "express";
+import express from "express";
 import { createServer, type Server } from "http";
 import Stripe from "stripe";
 import { storage } from "./storage";
@@ -7,6 +8,9 @@ import { z } from "zod";
 
 if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY. Please set it in your environment variables.');
+}
+if (!process.env.STRIPE_WEBHOOK_SECRET) {
+  console.warn('Warning: STRIPE_WEBHOOK_SECRET not set. Webhook validation will be disabled for development.');
 }
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
@@ -91,9 +95,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { amount, currency = "pln", email, cartItems } = req.body;
       
+      if (!amount || isNaN(Number(amount))) {
+        return res.status(400).json({ message: "Invalid amount provided" });
+      }
+      
       // Create payment intent with BLIK support
       const paymentIntent = await stripe.paymentIntents.create({
-        amount: Math.round(amount * 100), // Convert to groszy (Polish cents)
+        amount: Math.round(Number(amount) * 100), // Convert to groszy (Polish cents)
         currency: currency,
         payment_method_types: ["card", "blik"], // Support both card and BLIK
         metadata: {
@@ -177,14 +185,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Stripe webhook handler
+  // Stripe webhook handler - raw body parsing handled in index.ts
   app.post("/api/webhook/stripe", async (req, res) => {
     try {
       const sig = req.headers['stripe-signature'] as string;
       let event;
 
       try {
-        event = stripe.webhooks.constructEvent(req.body, sig, process.env.STRIPE_WEBHOOK_SECRET!);
+        if (!process.env.STRIPE_WEBHOOK_SECRET) {
+          if (process.env.NODE_ENV === 'production') {
+            console.error('STRIPE_WEBHOOK_SECRET required in production');
+            return res.status(500).json({ message: 'Webhook configuration error' });
+          }
+          console.warn('Webhook validation disabled - no STRIPE_WEBHOOK_SECRET configured');
+          event = JSON.parse(req.body.toString());
+        } else {
+          event = stripe.webhooks.constructEvent(req.body, sig, process.env.STRIPE_WEBHOOK_SECRET);
+        }
       } catch (err: any) {
         console.log(`Webhook signature verification failed.`, err.message);
         return res.status(400).send(`Webhook Error: ${err.message}`);
